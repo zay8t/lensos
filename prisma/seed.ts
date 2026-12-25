@@ -158,7 +158,9 @@ async function main() {
       },
     });
     console.log(`Created demo owner user: ${demoEmail}`);
-    if (!providedPassword) {
+    if (!providedPassword && process.env.VERCEL) {
+      console.log("Demo sign-in is disabled: set SEED_DEMO_PASSWORD before the first deploy to enable it.");
+    } else if (!providedPassword) {
       console.log(`Generated one-time demo password (save it now): ${generatedPassword}`);
     }
   } else {

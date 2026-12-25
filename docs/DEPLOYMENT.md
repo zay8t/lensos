@@ -15,7 +15,7 @@ cp .env.example .env.local
 | Variable | Required | Description |
 | --- | --- | --- |
 | `DATABASE_URL` | **Yes** | PostgreSQL connection string (`postgresql://USER:PASS@HOST:5432/DB?schema=public`). |
-| `DATABASE_URL_UNPOOLED` | With a pooler | Direct connection used for migrations (on Neon: the host without `-pooler`). Defaults to `DATABASE_URL`. |
+| `DIRECT_URL` | With a pooler | Direct connection used for migrations (on Neon: the host without `-pooler`). Falls back to `DATABASE_URL_UNPOOLED`, which Neon sets on Vercel, then `DATABASE_URL`. |
 | `NEXT_PUBLIC_APP_URL` | **Yes (prod)** | Public origin of the LensOS dashboard (e.g., `https://app.lensos.io`). |
 | `NEXT_PUBLIC_WIDGET_ORIGIN` | **Yes (prod)** | Public HTTPS origin serving `/widget.js` and `/embed`. Used in dashboard-generated installation snippets. |
 | `ALLOW_DEMO_LOCALHOST_ORIGINS` | No | Set `"true"` **only** in local development so seeded demo tenants allow `localhost:3000` / `127.0.0.1:3000`. Always `"false"` in production. |
@@ -55,7 +55,7 @@ npm.cmd run db:seed
 
 ### Option C: Neon
 
-1. Put the pooled URL in `DATABASE_URL` and the direct URL in `DATABASE_URL_UNPOOLED`, in `.env.local`.
+1. Put the pooled URL in `DATABASE_URL` and the direct URL in `DIRECT_URL`, in `.env.local`.
 2. Run `npm.cmd run db:setup` once. It creates the tables and the demo stores, and is safe to run again.
 
 ### Start the app
@@ -73,7 +73,16 @@ Visit:
 
 ---
 
-## 3. Production Deployment Checklist
+## 3. Production Deployment
+
+### Vercel and Neon
+
+1. Import the GitHub repository into Vercel. `vercel.json` sets Next.js and the Frankfurt region.
+2. In the project, open **Storage**, create a **Neon** database in **Frankfurt**, and connect it to the **Production** environment only. This sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
+3. Deploy to production. `scripts/vercel-build.mjs` applies pending migrations and adds the demo stores before building. Previews never touch the database.
+4. Widget snippets use the project's production domain. Set `NEXT_PUBLIC_APP_URL` and `NEXT_PUBLIC_WIDGET_ORIGIN` only to override it, and redeploy after changing them or the domain.
+
+### Checklist for any host
 
 1. **Managed PostgreSQL**: Provision PostgreSQL 15+ (e.g., RDS, Neon, Supabase, Railway) with SSL required (`?sslmode=require`) and automated daily backups + point-in-time recovery (PITR).
 2. **Environment variables**: Set `DATABASE_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_WIDGET_ORIGIN` (HTTPS only), and `ALLOW_DEMO_LOCALHOST_ORIGINS="false"`.
@@ -87,7 +96,7 @@ Visit:
    npm run start
    ```
 5. **Reverse proxy / HTTPS**: Ensure TLS terminates in front of Next.js and forwards `Host`, `X-Forwarded-Host`, and `X-Forwarded-For` cleanly (used by CSRF validation and rate limiting).
-6. **Horizontal scaling**: Replace the in-memory fixed-window limiter in `src/lib/server/rate-limit.ts` with Redis (e.g., Upstash / ioredis) when running multiple Node.js instances.
+6. **Rate limits**: sign-in, sign-up and domain checks share a limit through PostgreSQL. The public widget endpoint is limited per server instance.
 
 ---
 
@@ -117,7 +126,7 @@ Visit:
 ## 6. Known Limitations (Phase 2)
 
 - **No billing/subscriptions yet**: All tenant accounts are free during Phase 2.
-- **Single-node rate limiter**: `src/lib/server/rate-limit.ts` uses an in-memory `Map`. Use Redis in multi-replica production deployments.
+- **Public widget rate limit is per instance**: a CDN or firewall rule is the right place for a global one.
 - **No email verification / password reset emails yet**: Email flows require an SMTP/transactional provider (e.g. Resend/Postmark) in a future phase.
 - **No team invite UI yet**: The `TenantMembership` table supports `OWNER`, `ADMIN`, and `MEMBER` roles, while inviting additional members via email is planned.
 - **Native cart sync not yet implemented**: WooCommerce and Shopify currently support standalone iframe calculator embeds only.

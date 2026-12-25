@@ -2,13 +2,14 @@ import { NextResponse, type NextRequest } from "next/server";
 import { Prisma } from "@prisma/client";
 import { createSession, hashPassword } from "@/lib/server/auth";
 import { isDatabaseConfigured, prisma } from "@/lib/server/db";
-import { checkRateLimit, rateLimitHeaders } from "@/lib/server/rate-limit";
+import { rateLimitHeaders } from "@/lib/server/rate-limit";
 import {
   getClientIp,
   jsonError,
   readBoundedText,
   verifyCsrfOrigin,
 } from "@/lib/server/security";
+import { checkSharedRateLimit } from "@/lib/server/shared-rate-limit";
 import { createOpticalStore, PROVISION_TX_OPTIONS } from "@/lib/server/tenant-service";
 import { registerSchema } from "@/lib/server/validation";
 
@@ -19,16 +20,16 @@ export async function POST(request: NextRequest) {
   if (!verifyCsrfOrigin(request)) {
     return jsonError(403, "Invalid request origin.");
   }
+  if (!isDatabaseConfigured()) {
+    return jsonError(503, "Database is not configured. Set DATABASE_URL in .env.local to enable accounts.");
+  }
   const ip = getClientIp(request);
-  const rl = checkRateLimit(`auth-register:${ip}`, REGISTER_LIMIT, REGISTER_WINDOW_MS);
+  const rl = await checkSharedRateLimit(`auth-register:${ip}`, REGISTER_LIMIT, REGISTER_WINDOW_MS);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: "Too many registration attempts. Please try again later." },
       { status: 429, headers: rateLimitHeaders(rl, REGISTER_LIMIT) },
     );
-  }
-  if (!isDatabaseConfigured()) {
-    return jsonError(503, "Database is not configured. Set DATABASE_URL in .env to enable accounts.");
   }
 
   const raw = await readBoundedText(request, 16_384);

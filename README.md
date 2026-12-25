@@ -6,7 +6,7 @@ Next.js, TypeScript, Tailwind CSS, Prisma and PostgreSQL.
 ## Run it
 
 1. `npm install`
-2. Copy `.env.example` to `.env.local` and set `DATABASE_URL` (plus `DATABASE_URL_UNPOOLED` on Neon).
+2. Copy `.env.example` to `.env.local` and set `DATABASE_URL` (plus `DIRECT_URL` on Neon).
 3. `npm run db:setup` creates the tables and demo stores. It prints the demo password once.
 4. `npm run dev`, then open http://localhost:3000/register
 

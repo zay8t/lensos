@@ -19,9 +19,8 @@ if (process.env.NODE_ENV !== "production") {
 }
 
 /**
- * Lightweight fixed-window rate limiter suitable for single-instance Node.js deployments.
- * NOTE: For multi-replica horizontal scaling in production, swap the backing Map for Redis
- * (documented in docs/DEPLOYMENT.md).
+ * Fixed-window limiter held in this server instance's memory.
+ * Use `checkSharedRateLimit` where the limit must hold across instances.
  */
 export function checkRateLimit(
   bucketKey: string,

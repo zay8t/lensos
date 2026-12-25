@@ -8,8 +8,9 @@ for (const file of [".env.local", ".env"]) {
   if (existsSync(file)) process.loadEnvFile(file);
 }
 
-// Migrations need a direct connection. Without a pooler, both URLs are the same.
-process.env.DATABASE_URL_UNPOOLED ||= process.env.DATABASE_URL;
+// Migrations need a direct connection. Neon's Vercel integration calls it DATABASE_URL_UNPOOLED.
+// Without a pooler, it is the same as DATABASE_URL.
+process.env.DIRECT_URL ||= process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 
 export default defineConfig({
   schema: "prisma/schema.prisma",

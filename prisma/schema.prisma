@@ -5,8 +5,8 @@ generator client {
 datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
-  /// Direct (non-pooled) connection used by migrations. prisma.config.ts defaults it to DATABASE_URL.
-  directUrl = env("DATABASE_URL_UNPOOLED")
+  /// Direct (non-pooled) connection used by migrations. See prisma.config.ts for its fallbacks.
+  directUrl = env("DIRECT_URL")
 }
 
 // ---------------------------------------------------------------------------
@@ -261,4 +261,17 @@ model DomainVerification {
   domain AllowedDomain @relation(fields: [domainId], references: [id], onDelete: Cascade)
 
   @@index([domainId, status])
+}
+
+// ---------------------------------------------------------------------------
+// Rate limiting shared by every server instance
+// ---------------------------------------------------------------------------
+
+model RateLimit {
+  /// SHA-256 of the bucket name, so IP addresses are not stored.
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
 }

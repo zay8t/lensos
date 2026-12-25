@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Glasses, MapPin, Phone, ShieldCheck, ExternalLink, Code2 } from "lucide-react";
 import EmbedScriptLoader from "@/components/demo/EmbedScriptLoader";
+import { getWidgetOrigin } from "@/lib/widget-snippets";
 
 const SAMPLE_FRAMES = [
   { name: "Clifton Round", material: "Italian Acetate", price: "$145", tag: "Bestseller" },
@@ -11,7 +12,7 @@ const SAMPLE_FRAMES = [
 const SNIPPET = `<div id="lensos-calculator"></div>
 
 <script
-  src="http://localhost:3000/widget.js"
+  src="${getWidgetOrigin().origin}/widget.js"
   data-lensos-key="demo_public_key"
   data-container="#lensos-calculator">
 </script>`;

@@ -2,8 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { authorizeTenantAccess } from "@/lib/server/auth";
 import { prisma } from "@/lib/server/db";
 import { checkDomainOwnership } from "@/lib/server/domain-verification";
-import { checkRateLimit } from "@/lib/server/rate-limit";
 import { jsonError, verifyCsrfOrigin } from "@/lib/server/security";
+import { checkSharedRateLimit } from "@/lib/server/shared-rate-limit";
 
 /** Triggers a real DNS TXT or well-known file ownership verification check. */
 export async function POST(
@@ -15,7 +15,7 @@ export async function POST(
   const access = await authorizeTenantAccess(tenantId, "ADMIN");
   if (!access) return jsonError(403, "Forbidden: admin or owner role required.");
 
-  const rl = checkRateLimit(`domain-verify:${access.tenantId}`, 15, 60_000);
+  const rl = await checkSharedRateLimit(`domain-verify:${access.tenantId}`, 15, 60_000);
   if (!rl.allowed) return jsonError(429, "Too many verification checks. Wait a minute and retry.");
 
   const domain = await prisma.allowedDomain.findFirst({

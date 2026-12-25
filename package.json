@@ -15,7 +15,8 @@
     "db:seed": "prisma db seed",
     "postinstall": "prisma generate",
     "db:setup": "prisma migrate deploy && prisma db seed",
-    "test:db": "tsx tests/verify-db.ts"
+    "test:db": "tsx tests/verify-db.ts",
+    "vercel-build": "node scripts/vercel-build.mjs"
   },
   "dependencies": {
     "@neon/config": "^1.18.1",

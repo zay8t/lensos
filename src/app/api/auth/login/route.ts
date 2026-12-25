@@ -1,13 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSession, verifyPassword } from "@/lib/server/auth";
 import { isDatabaseConfigured, prisma } from "@/lib/server/db";
-import { checkRateLimit, rateLimitHeaders } from "@/lib/server/rate-limit";
+import { rateLimitHeaders } from "@/lib/server/rate-limit";
 import {
   getClientIp,
   jsonError,
   readBoundedText,
   verifyCsrfOrigin,
 } from "@/lib/server/security";
+import { checkSharedRateLimit } from "@/lib/server/shared-rate-limit";
 import { loginSchema } from "@/lib/server/validation";
 
 const LOGIN_LIMIT = 20;
@@ -17,16 +18,16 @@ export async function POST(request: NextRequest) {
   if (!verifyCsrfOrigin(request)) {
     return jsonError(403, "Invalid request origin.");
   }
+  if (!isDatabaseConfigured()) {
+    return jsonError(503, "Database is not configured. Set DATABASE_URL in .env.local to sign in.");
+  }
   const ip = getClientIp(request);
-  const rl = checkRateLimit(`auth-login:${ip}`, LOGIN_LIMIT, LOGIN_WINDOW_MS);
+  const rl = await checkSharedRateLimit(`auth-login:${ip}`, LOGIN_LIMIT, LOGIN_WINDOW_MS);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: "Too many login attempts. Please wait and try again." },
       { status: 429, headers: rateLimitHeaders(rl, LOGIN_LIMIT) },
     );
-  }
-  if (!isDatabaseConfigured()) {
-    return jsonError(503, "Database is not configured. Set DATABASE_URL in .env to sign in.");
   }
 
   const raw = await readBoundedText(request, 8_192);

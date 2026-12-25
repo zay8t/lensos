@@ -212,6 +212,16 @@ async function main() {
     assert.equal((await other.call("GET", "/api/auth/me")).status, 401);
   });
 
+  await check("repeated wrong passwords are blocked, even when sent at once", async () => {
+    const from = { "x-forwarded-for": `brute-${run}` };
+    const body = { email: `nobody-${run}@example.com`, password: "wrong" };
+    const tries = await Promise.all(
+      Array.from({ length: 25 }, () => new Client().call("POST", "/api/auth/login", body, from)),
+    );
+    assert.equal(tries.filter((r) => r.status === 401).length, 20);
+    assert.equal(tries.filter((r) => r.status === 429).length, 5);
+  });
+
   console.log(`PASS: ${passed} live database checks passed.`);
 }
 
