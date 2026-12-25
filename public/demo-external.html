@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Plain HTML Embed Test — LensOS Widget</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Georgia, serif;
+        background: #eef2f6;
+        color: #102a43;
+      }
+      header {
+        background: #102a43;
+        color: #fff;
+        padding: 20px 24px;
+      }
+      main {
+        max-width: 1120px;
+        margin: 24px auto;
+        padding: 0 16px 48px;
+      }
+      .widget-shell {
+        border: 2px dashed #0d9488;
+        border-radius: 16px;
+        padding: 16px;
+        background: #fff;
+      }
+      /* Aggressive global host button rule to prove iframe CSS isolation */
+      button {
+        background: #991b1b !important;
+        color: #fff !important;
+        border-radius: 0 !important;
+        text-transform: uppercase;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>Plain HTML Optical Shop (Zero React / Zero Build Step)</strong>
+      <div style="font-size: 13px; color: #cbd5e1; margin-top: 4px">
+        Uses the exact verbatim LensOS copy-paste installation snippet.
+      </div>
+    </header>
+    <main>
+      <div class="widget-shell">
+        <div id="lensos-calculator"></div>
+
+        <script
+          src="http://localhost:3000/widget.js"
+          data-lensos-key="demo_public_key"
+          data-container="#lensos-calculator"
+        ></script>
+      </div>
+    </main>
+  </body>
+</html>

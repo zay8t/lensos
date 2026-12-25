@@ -1,0 +1,27 @@
+@import '../legacy/globals.css';
+@font-face {font-family: Inter; src: url('/fonts/InterVariable.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap;}
+
+/* Keep the source design while restoring selection and keyboard access. */
+html, body { user-select: auto; }
+body { font-family: Inter, system-ui, -apple-system, sans-serif; margin: 0; }
+:focus-visible { outline: 3px solid #ff7a00; outline-offset: 3px; }
+.skip-link { position: fixed; top: 8px; left: 8px; transform: translateY(-150%); z-index: 10000; background: white; color: #16181d; padding: 12px 18px; border: 2px solid #ff7a00; }
+.skip-link:focus { transform: translateY(0); }
+@media (prefers-reduced-motion: reduce) { html {scroll-behavior: auto;} *, *::before, *::after {animation-duration: .01ms !important; transition-duration: .01ms !important;} }
+
+/* ── Clear Studio shared pieces ─────────────────────────────────────────── */
+body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+.me-container { max-width: 1440px; margin-inline: auto; padding-inline: 1rem; }
+@media (min-width: 640px) { .me-container { padding-inline: 1.5rem; } }
+@media (min-width: 1024px) { .me-container { padding-inline: 2.5rem; } }
+.me-eyebrow { font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-accent-text); }
+.me-btn { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: .75rem 1.5rem; border-radius: 9999px; font-size: .9375rem; font-weight: 600; line-height: 1.2; transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
+.me-btn-primary { background: var(--color-ink); color: #fff; }
+.me-btn-primary:hover { background: #2a2926; }
+.me-btn-secondary { background: #fff; color: var(--color-ink); border: 1px solid var(--color-slate-300); }
+.me-btn-secondary:hover { border-color: var(--color-ink); }
+.me-btn-accent { background: var(--color-accent); color: #fff; }
+.me-btn-accent:hover { background: var(--color-accent-text); }
+.me-photo-well { background: var(--color-stone); }
+/* Native dialogs and drawers share the same soft elevation. */
+dialog::backdrop { background: rgb(22 24 29 / .45); backdrop-filter: blur(2px); }

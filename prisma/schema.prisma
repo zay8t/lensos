@@ -1,0 +1,264 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  /// Direct (non-pooled) connection used by migrations. prisma.config.ts defaults it to DATABASE_URL.
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum MembershipRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum WidgetStatus {
+  ACTIVE
+  REVOKED
+}
+
+enum DomainStatus {
+  PENDING
+  VERIFIED
+}
+
+enum VerificationMethod {
+  DNS_TXT
+  WELL_KNOWN_FILE
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  FAILED
+}
+
+// ---------------------------------------------------------------------------
+// Identity & Authentication
+// ---------------------------------------------------------------------------
+
+model User {
+  id           String             @id @default(cuid())
+  email        String             @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  sessions    Session[]
+  memberships TenantMembership[]
+
+  @@index([email])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  /// SHA-256 hex digest of the opaque random session cookie token (never plaintext).
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ---------------------------------------------------------------------------
+// Tenant (OpticalStore) & RBAC Memberships
+// ---------------------------------------------------------------------------
+
+model OpticalStore {
+  id        String       @id @default(cuid())
+  slug      String       @unique
+  name      String
+  status    TenantStatus @default(ACTIVE)
+  isDemo    Boolean      @default(false)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  memberships    TenantMembership[]
+  branding       TenantBranding?
+  settings       TenantSettings?
+  packages       LensPackage[]
+  rateSheets     LensRateSheet[]
+  widgets        Widget[]
+  allowedDomains AllowedDomain[]
+
+  @@index([slug])
+  @@index([status])
+  @@map("optical_stores")
+}
+
+model TenantMembership {
+  id        String         @id @default(cuid())
+  userId    String
+  tenantId  String
+  role      MembershipRole @default(MEMBER)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  user   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant OpticalStore @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tenantId])
+  @@index([tenantId])
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Tenant Configuration (Branding & Settings)
+// ---------------------------------------------------------------------------
+
+model TenantBranding {
+  id               String   @id @default(cuid())
+  tenantId         String   @unique
+  businessName     String
+  headline         String
+  logoUrl          String?
+  accentColor      String   @default("#d97706")
+  accentHoverColor String   @default("#b45309")
+  supportNote      String
+  updatedAt        DateTime @updatedAt
+
+  tenant OpticalStore @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+model TenantSettings {
+  id                 String   @id @default(cuid())
+  tenantId           String   @unique
+  currency           String   @default("PKR")
+  locale             String   @default("en-PK")
+  roundWholePrices   Boolean  @default(true)
+  deliveryFee        Decimal? @db.Decimal(12, 2)
+  deliveryLabel      String   @default("delivery")
+  defaultPackageSlug String   @default("sv-156-bluecut")
+  ctaLabel           String?
+  ctaHref            String?
+  updatedAt          DateTime @updatedAt
+
+  tenant OpticalStore @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+// ---------------------------------------------------------------------------
+// Lens Catalog & Versioned Rate Sheets
+// ---------------------------------------------------------------------------
+
+model LensPackage {
+  id                String   @id @default(cuid())
+  tenantId          String
+  /// Stable package identifier matched by rate sheet keys (e.g. "sv-156-bluecut").
+  slug              String
+  code              String
+  name              String
+  indexLabel        String
+  indexNumber       Float
+  badge             String
+  description       String
+  idealRange        String
+  coating           String
+  quoteCoatingLabel String
+  features          String[]
+  isActive          Boolean  @default(true)
+  sortOrder         Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  tenant OpticalStore @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, slug])
+  @@index([tenantId, isActive, sortOrder])
+}
+
+model LensRateSheet {
+  id                        String   @id @default(cuid())
+  tenantId                  String
+  version                   String
+  isActive                  Boolean  @default(true)
+  sphRangesJson             Json
+  svPlusRangesJson          Json
+  progressivePlusRangesJson Json
+  cylRangesJson             Json
+  progressiveRulesJson      Json
+  tablesJson                Json
+  notes                     String?
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+
+  tenant OpticalStore @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, isActive])
+  @@index([tenantId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Public Embeddable Widgets & Verified Domains
+// ---------------------------------------------------------------------------
+
+model Widget {
+  id        String       @id @default(cuid())
+  tenantId  String
+  label     String       @default("Primary Website Widget")
+  /// Publicly embeddable key; never grants access to private dashboard APIs.
+  publicKey String       @unique
+  status    WidgetStatus @default(ACTIVE)
+  minHeight Int          @default(640)
+  title     String       @default("Lens Price Calculator")
+  revokedAt DateTime?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  tenant OpticalStore @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@index([publicKey, status])
+}
+
+model AllowedDomain {
+  id            String       @id @default(cuid())
+  tenantId      String
+  /// Normalized origin host (e.g. "shop.example.com" or "localhost:3000" for demo dev).
+  hostname      String
+  scheme        String       @default("https")
+  status        DomainStatus @default(PENDING)
+  isDemoAllowed Boolean      @default(false)
+  verifiedAt    DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  tenant        OpticalStore         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  verifications DomainVerification[]
+
+  @@unique([tenantId, hostname])
+  @@index([tenantId, status])
+}
+
+model DomainVerification {
+  id             String             @id @default(cuid())
+  domainId       String
+  method         VerificationMethod @default(DNS_TXT)
+  token          String             @unique
+  expectedRecord String
+  status         VerificationStatus @default(PENDING)
+  lastCheckedAt  DateTime?
+  lastError      String?
+  verifiedAt     DateTime?
+  createdAt      DateTime           @default(now())
+
+  domain AllowedDomain @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  @@index([domainId, status])
+}

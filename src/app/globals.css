@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+:root {
+  --lensos-accent: #d97706;
+  --lensos-accent-hover: #b45309;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #ffffff;
+    color: #0f172a;
+  }
+
+  body {
+    background-color: #ffffff;
+    color: #0f172a;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--lensos-accent);
+  outline-offset: 2px;
+}
+
+dialog[data-lensos-modal]:modal {
+  overscroll-behavior: contain;
+}
+
+dialog[data-lensos-modal]::backdrop {
+  background: rgb(15 23 42 / 0.45);
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
