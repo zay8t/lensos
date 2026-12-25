@@ -5,6 +5,9 @@ import { execSync } from "node:child_process";
 
 const run = (command) => execSync(command, { stdio: "inherit" });
 
+// Newer npm versions can skip install scripts, so do not rely on `postinstall`.
+run("npx prisma generate");
+
 if (process.env.VERCEL_ENV === "production") {
   if (!process.env.DATABASE_URL) {
     console.error(
